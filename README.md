@@ -6,16 +6,19 @@ Product Exploration & Execution workspace for evaluating **Code0 (`frigga.code0`
 - **Target Repo:** `github.com/assafelovic/gpt-researcher` (`our test repo`)
 - **Editor & Extension:** VS Code Insiders + `frigga.code0` (v2.3.5)
 
-## Progress
+---
 
-### Phase 0: Environment Setup — Completed
-- **Screenshot:** `Code0_Screenshots/00_setup_indexing.png`
-- **Notes:** `CodeZero_Points/CodeZero_Notes.md`
-- **Load / Indexing Time:** Snappy overall; ~20–30 seconds to load and turn on for `gpt-researcher`.
+## Phase 0: Environment Setup
+
+- **Load / Indexing Time:** Felt snappy overall; took about **20–30 seconds** to load and turn on for `gpt-researcher`.
 - **Agent / Provider Setup:** Standalone **Code-Zero** agent connected to **OpenRouter** (`NVIDIA: Nemotron 3.5 Lightning`).
-- **Observed Onboarding Friction:**
-  - OAuth login avoided manual API-key pasting, but required leaving VS Code to log in on an external website (OpenRouter).
-  - Confusing quota/tier messaging: OpenRouter dashboard displayed `unlimited` / `BYOK` on the OAuth key, while VS Code showed `OpenRouter connected. Free tier. 11 of 50 free-model requests used...`, making remaining capacity unclear.
+- **Onboarding Friction / Notes:**
+  - OAuth login worked without manually copy-pasting an API key, **but** required leaving VS Code to go to an external website (OpenRouter) to log in.
+  - Confusing quota/tier messaging by OpenRouter: OpenRouter dashboard showed `unlimited` / `BYOK` on the OAuth key, while VS Code showed a toast saying `OpenRouter connected. Free tier. 11 of 50 free-model requests used...`, making it unclear how many requests/tokens remain.
 
-### Phase 1: Guided Exploration & Usage Reflections — Next
-- Pending (`CodeZero_Points/CodeZero_Notes.md`).
+![Phase 0 Setup & Indexing](Code0_Screenshots/00_setup_indexing.png)
+
+---
+
+## Phase 1: Guided Exploration & 5 Usage Reflections
+- _In progress — see `CodeZero_Points/CodeZero_Notes.md`._
