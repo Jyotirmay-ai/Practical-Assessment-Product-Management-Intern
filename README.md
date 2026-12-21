@@ -21,4 +21,84 @@ Product Exploration & Execution workspace for evaluating **Code0 (`frigga.code0`
 ---
 
 ## Phase 1: Guided Exploration & 5 Usage Reflections
-- _In progress — see `CodeZero_Points/CodeZero_Notes.md`._
+
+### Task 1: Cold-Start Architecture Onboarding
+- **(a) What Code0 got right:**
+  - Color-coded top-level modules (`gpt_researcher` in teal, `multi_agents` in purple, `backend` in green, `frontend` in pink, `evals` in yellow, `deep_agents` in orange) and accurately showed Python dependency direction (`multi_agents` and `backend` pointing into `gpt_researcher`).
+  - Clearly surfaced core engine hubs by connection size (`retrievers` fanning out to 20+ integrations, `actions`, `scraper`, `gpt_researcher/config`, `gpt_researcher/utils`) and frontend clusters (`ResearchBlocks`, `components`, `(gr)/_components`).
+- **(b) Cluttered / confusing nodes or missing modules:**
+  - **Off-screen framing:** `/frontend` (pink) loaded completely **below the initial viewport**, making it look missing until manually dragged into view.
+  - **Disconnected frontend:** `/frontend` appears as an isolated island with **0 edges** to `/backend` (`no service-to-service edges found`, since HTTP/WebSocket calls aren't static imports).
+  - `/tests` and `/mcp-server` exist in the repo but are missing from the top-level folder legend, and `36 unconnected hidden` nodes are suppressed.
+  - Only ~12 of 94 nodes are labeled, central labels (`gpt_researcher/utils`, `skills`, `context`) overlap, and a `Search commit messages...` bar sits above the Code Graph.
+- **(c) One feature idea to make cold-start onboarding faster:**
+  - **Auto-Fit Viewport + Cross-Protocol Edge Overlay:** Auto-zoom to fit all clusters (including `/frontend`) on initial load, detect HTTP/WebSocket bridges between `/frontend` and `/backend`, and show a 1-line module role summary on hover/click.
+
+| Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
+| :--- | :--- | :--- | :--- |
+| Understand repo structure (`/gpt_researcher`, `/backend`, `/multi_agents`, `/frontend`) | Visualized Python import dependencies across `gpt_researcher`, `multi_agents`, `backend`, `evals`, and `deep_agents`, plus `/frontend` UI clusters (`ResearchBlocks`, `components`). | Checked Explorer folder tree and `README.md`: repo also includes `/mcp-server` and `/tests`, and `/frontend` (Next.js) communicates with `/backend` (FastAPI) over HTTP/WebSockets. | `/frontend` loaded off-screen below the initial viewport and appeared as a disconnected island with 0 edges to `/backend` (`no service-to-service edges found`); `/tests` & `/mcp-server` are missing from the legend; most of the 94 nodes lack labels and center labels overlap. |
+
+![Task 1 Code Graph Overview](Code0_Screenshots/01_code_graph_overview.png)
+
+#### Competitive Benchmark: CodeZero Graph vs. Graphify (`github.com/Graphify-Labs/graphify`)
+- **Why compare:** Both tools build codebase knowledge graphs to help developers and AI coding agents navigate large repositories without hitting context/token limits.
+- **Where Graphify is stronger:**
+  1. **Multimodal & Config Ingestion:** Graphify parses code (Tree-sitter) plus docs, Markdown, SQL schemas, and configs into one graph; CodeZero relied on static imports only, leaving `/frontend` disconnected from `/backend` (`no service-to-service edges found`).
+  2. **Readable Onboarding Output (`GRAPH_REPORT`):** Graphify generates a readable architecture summary alongside its interactive graph (`graph.html`), whereas CodeZero's Graph left ~82/94 nodes unlabeled, overlapped central labels, and placed `/frontend` off-screen below the initial viewport.
+  3. **Direct Agent Graph Queries:** Graphify exposes `/graphify query`, `path`, and `explain` via MCP/skills for AI coding agents (Claude Code, Cursor, Copilot) to trace paths and save tokens, rather than serving only as a visual canvas.
+- **PM Opportunity for CodeZero:** Combine CodeZero's `Verify inferred edges` capability with Graphify-style auto-generated module summaries, auto-fit viewport framing, and cross-protocol (HTTP/WebSocket/config) edge extraction.
+
+---
+
+### Task 2: End-to-End Feature Mapping (Core Research Pipeline)
+- When opening the **Functions** tab and clicking **Research agent core**, CodeZero showed file-to-file connections from entry points (`cli.py`, `chat.py`) to `agent.py`, `research.py`, `report_generation.py`, and `context_manager.py`.
+- **Friction:** Even though the tab is called **Functions**, it only showed **file names**, not the actual methods (`__init__()` → `conduct_research()` → `write_report()`). Repeated filenames like `__init__.py` (×3) and `retriever.py` (×3) had no folder paths, and static imports missed `async` execution order and dynamic config loading (`get_retrievers()`).
+
+| Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
+| :--- | :--- | :--- | :--- |
+| Trace `GPTResearcher` → `conduct_research()` → `write_report()` | Grouped `Research agent core` and showed the file-to-file flow from entry points (`cli.py`, `chat.py`) to `agent.py`, `report_generation.py`, and `context_manager.py`. | Checked `gpt_researcher/agent.py`: `__init__()` loads `Config(config_path)` and `get_retrievers()` dynamically; `conduct_research()` and `write_report()` are `async` methods calling `choose_agent()`, `ResearchConductor`, and `ReportGenerator`. | The `Functions` tab only shows **files**, not actual **methods/order**; duplicate names (`__init__.py` ×3, `retriever.py` ×3) have no folder paths; and it misses `async` flow and dynamic config-based loading. |
+
+![Task 2 Feature Mapping](Code0_Screenshots/02_feature_mapping_research.png)
+
+---
+
+### Task 3: Cross-Layer Tracing (FastAPI Backend + WebSockets)
+- In the **Functions** tab for `/backend`, CodeZero mislabeled this Python **FastAPI** repo as **`50 FEATURES · EXPRESS/FASTIFY`** (Node.js frameworks), failed to name several groups (`Could not name this — OpenRouter`), and listed `README.md` and `logging_config.py` as `ENTRY` points.
+- Using **CodeZero Chat** (`56s · 43k tokens · 12 tools`) traced the main `/ws` flow (`useWebSocket.ts` → `app.py` → `websocket_manager.py` → `server_utils.py`) and `POST /report/`, **but** missed incoming `chat` and `human_feedback` commands, outgoing `"type": "chat"` / `"type": "event"` messages, and the `running_task` lock in `server_utils.py`.
+
+| Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
+| :--- | :--- | :--- | :--- |
+| Trace `/backend` WebSocket/REST request & streaming | **Chat** clearly traced the main flow: `useWebSocket.ts` → `/ws` (`app.py`) → `WebSocketManager` → `server_utils.py` → `CustomLogsHandler`, and `POST /report/` (`BackgroundTasks`). | Checked `backend/server/app.py`, `websocket_manager.py`, and `server_utils.py`: confirmed the main flow, and also found `human_feedback` & `chat` commands, `"type": "chat"` / `"type": "event"` messages, and the `running_task` lock. | `Functions` tab mislabeled Python FastAPI as `EXPRESS/FASTIFY`, failed to name groups (`Could not name this — OpenRouter`), and listed `README.md` as an `ENTRY` point; Chat took 56s / 43k tokens and still missed `chat`, `human_feedback`, `"type": "event"`, and the `running_task` lock. |
+
+![Task 3 WebSocket Cross-Layer Trace](Code0_Screenshots/03_cross_layer_websocket.png)
+![Task 3 Functions Backend Bugs](Code0_Screenshots/03b_functions_backend_bug.png)
+
+---
+
+### Task 4: Impact Analysis / Blast Radius Check
+- CodeZero lacks a dedicated one-click **Impact Analysis** button in the UI, so running the check in **Chat** took **1m 6s, 66k tokens, and 13 tool calls**—burning multiple OpenRouter requests at once and pushing the free account to **`40 of 50 free-model requests used today`**.
+- Manual repo-wide search found `get_retrievers` in **9 `.py` files** (6 tests + 3 core, vs. CodeZero's claim of 12 test files) and `Config` in **36 `.py` files** (including **3 files in `/evals`**, `main.py`, and 4 internal `gpt_researcher` files, whereas CodeZero claimed `"evals/ — no direct calls"`).
+
+| Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
+| :--- | :--- | :--- | :--- |
+| Check downstream impact of changing `get_retrievers()` or `Config` | **Chat** listed affected files across `agent.py`, `multi_agents`, `backend/chat/chat.py`, and `/tests`, and suggested safe change strategies. | Ran a repo-wide search: `get_retrievers` is in **9 `.py` files** (6 tests + 3 core); `Config` is in **36 `.py` files**, including **3 files in `/evals`**, `main.py`, and 4 internal `gpt_researcher` files. | No built-in local Impact Analysis button—running it in Chat took **1m 6s / 66k tokens / 13 tools** and pushed me to **40/50** daily free requests; Chat also overcounted `get_retrievers` tests (12 vs. 6) and wrongly said `/evals` had no direct `Config` calls. |
+
+![Task 4 Impact Analysis Summary](Code0_Screenshots/04_impact_analysis.png)
+![Task 4 Impact Analysis Details](Code0_Screenshots/04b_impact_analysis_details.png)
+
+---
+
+### Task 5: Git Tree & Development Workflow
+- **What worked well:** Grouped 73 remote branches into folders (`feature`, `docs`, `fix`) and showed clean per-commit file stats on click (`c938322e`, `a6a60ba3`).
+- **Friction:** With 73 branches, 25+ parallel colored lines overlapped timestamps/authors/hashes, and the `COMMIT MESSAGE` column didn't display commit messages inline—making `git log -n 10 --stat` faster and clearer.
+
+| Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
+| :--- | :--- | :--- | :--- |
+| Inspect recent commits & module clusters vs. `git log -n 10 --stat` | Grouped 73 branches into folders (`feature`, `docs`, `fix`) and showed clean per-commit file diffs on click (`c938322e`, `a6a60ba3`). | Ran `git log -n 10 --stat` in `our test repo`: confirmed recent PR merges (`#2511`, `#2513`, `#2512`, `#2520`, `#2496`) and exact file stats (`report_generation.py`, `test_subtopic_custom_prompt.py`). | 25+ parallel branch lines overlapped with timestamps/authors/hashes; `COMMIT MESSAGE` column didn't display commit messages inline (had to click each commit individually); felt redundant compared to `git log -n 10 --stat` and VS Code's built-in Git view. |
+
+![Task 5 Git Tree Workflow](Code0_Screenshots/05_git_tree_workflow.png)
+
+---
+
+## Phase 2: 10+ Improvement Opportunities & Prioritization
+- _Next up — see `CodeZero_Points/CodeZero_Notes.md`._
