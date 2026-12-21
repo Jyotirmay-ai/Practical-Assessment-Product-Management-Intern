@@ -102,4 +102,30 @@ Product Exploration & Execution workspace for evaluating **Code0 (`frigga.code0`
 ---
 
 ## Phase 2: 10+ Improvement Opportunities & Prioritization
+
+All 10 ideas below come directly from the 24 real issues logged in [friction_logs.md](CodeZero_Points/friction_logs.md) (scored `1 = Low` to `5 = High`).
+
+| # | Opportunity / Feature Idea | Actual Problem It Solves | Impact (1–5) | Feasibility (1–5) | Priority |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1 | **One-Click Local Blast Radius + Request Warning** | In Task 4, CodeZero had no local impact button, so Chat took `1m 6s`, `66k` tokens, and `13` tools—jumping me to `40/50` free requests, overcounting tests (`12` vs `6`), and missing 3 `/evals` files. | 5 | 4 | **P0** |
+| 2 | **Auto-Fit Graph + Frontend-Backend Links & Summary** | In Task 1 & 3 (and comparing with Graphify), `/frontend` loaded off-screen as an isolated island with `0` edges to `/backend`, ~82/94 nodes had no labels, and there was no simple folder summary. | 5 | 3 | **P0** |
+| 3 | **Show Actual Functions & Async Order (Not Just Filenames)** | In Task 2 & 3, the `Functions` tab only showed filenames (`__init__.py` ×3, `retriever.py` ×3 with no folder paths), missed `async` order (`conduct_research` → `write_report`), and missed the `running_task` lock in `server_utils.py`. | 4 | 3 | **P0** |
+| 4 | **Let AI Agents Query the Graph Directly (Save Tokens)** | In Task 3 & 4 (inspired by Graphify), Chat burned `43k–66k` tokens reading raw files instead of asking the graph for exact paths and dependencies. | 5 | 3 | **P1** |
+| 5 | **Fix Wrong Framework Labels & Offline Group Naming** | In Task 3, `Functions` called this Python FastAPI repo `EXPRESS/FASTIFY` and showed `Could not name this — OpenRouter` whenever OpenRouter throttled. | 4 | 4 | **P1** |
+| 6 | **Track Dynamic Config & Env-Var Imports** | In Task 2 & 4, `get_retrievers()` and `Config` load providers at runtime, which static import arrows miss completely. | 4 | 2 | **P1** |
+| 7 | **Show Commit Messages Inline & Clean Up Git Tree Lanes** | In Task 5, 73 branches created 25+ colored lines that overlapped author/hash text, and the `COMMIT MESSAGE` column didn't actually show commit messages inline. | 3 | 4 | **P1** |
+| 8 | **Clearer OpenRouter Quota & Login Flow** | In Phase 0 & Task 4, OAuth forced me to leave VS Code to log in, and OpenRouter's `unlimited` / `BYOK` label clashed with VS Code's `11/50` and `40/50` warnings. | 3 | 4 | **P2** |
+| 9 | **Fix Graph Search Bar & Missing Legend Folders** | In Task 1, a `Search commit messages...` bar sat above the Code Graph, and `/tests` and `/mcp-server` were missing from the folder legend. | 3 | 5 | **P2** |
+| 10 | **Publish CodeZero to Open VSX (for VS Code Forks)** | In Phase 0, Antigravity IDE couldn't find `frigga.code0` in its extension store (`Extension 'frigga.code0' not found`), forcing a manual `.vsix` install. | 3 | 5 | **P2** |
+
+### Selected Top 3 for Phase 3 Proposals
+1. **#1 — One-Click Local Blast Radius + Request Warning** *(Strongest pick for #1 PRD)*
+2. **#2 — Auto-Fit Graph + Frontend-Backend Links & Summary** *(Inspired by Graphify)*
+3. **#3 — Show Actual Functions & Async Order (Not Just Filenames)**
+
+![Phase 2 Impact vs Feasibility Matrix](Code0_Screenshots/06_prioritization_matrix.png)
+
+---
+
+## Phase 3: Three Feature Proposals
 - _Next up — see `CodeZero_Points/CodeZero_Notes.md`._
