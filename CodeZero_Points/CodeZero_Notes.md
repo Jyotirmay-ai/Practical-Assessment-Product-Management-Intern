@@ -128,6 +128,33 @@ All 10 opportunities below come directly from the 24 real friction points logged
 2. **#2 — Auto-Fit Graph + Frontend-Backend Links & Summary** *(Inspired by Graphify)*
 3. **#3 — Show Actual Functions & Async Order (Not Just Filenames)**
 
+---
+
+## Phase 3: Three Feature Proposals
+
+### Proposal #1: One-Click Local Blast Radius + Request Warning
+1. **Problem Statement:** In **Task 4** (`04_impact_analysis.png`, `04b_impact_analysis_details.png`), I wanted to check a very normal developer question before editing shared code: *"What breaks in `gpt-researcher` if I change `get_retrievers()` or `Config`?"* Because CodeZero doesn't have a built-in Impact Analysis button anywhere in the sidebar or right-click menu, I had to ask CodeZero Chat. That single question took **1 minute 6 seconds**, burned **66k tokens** across **13 tool calls**, and jumped my free OpenRouter account straight to **`40 of 50 free-model requests used today`** (because multi-tool turns count as several requests at once). Even worse, after spending all that time and quota, Chat still got key facts wrong: it claimed **12 test files** would break for `get_retrievers()` when my manual repo search found **9 `.py` files total** (6 tests + 3 core files), and it wrote `"evals/ — no direct calls"` for `Config` when **3 files in `/evals`** (`evaluate.py`, `run_eval.py`, `benchmark.py`), `main.py`, and 4 internal `gpt_researcher` files actually use `Config` (out of **36 `.py` files** total).
+2. **Target Users:**
+   - **Developers on free or BYOK tiers (like OpenRouter free tier):** People who have a strict daily request/token budget and can't afford to burn 10+ requests on routine dependency checks.
+   - **Backend & AI engineers / interns:** Anyone about to rename a function, change a config key, or refactor a shared class who needs an *exact* list of callers, tests, and evals before making edits.
+   - **AI coding agents (Code-Zero, Copilot, Claude Code):** Agents that currently waste tens of thousands of tokens grepping the whole repo just to figure out what's connected.
+3. **Proposed Solution:** Add a **local, zero-token "Check Blast Radius" button** inside CodeZero paired with a **Pre-Run Request Warning** in Chat:
+   - **Local Blast Radius Panel:** Uses CodeZero's local AST/import index—not an LLM—to find every file, test (`/tests`), and eval (`/evals`) that imports, calls, or monkeypatches the selected symbol, grouped cleanly by folder with exact line numbers.
+   - **Pre-Run Request Warning:** Whenever a user types a repo-wide impact or search prompt in Chat, CodeZero checks before firing 10+ tools and shows a quick banner: *"This looks like a dependency check (~8–12 OpenRouter requests). Run free Local Blast Radius instead?"*
+   - **1-Click Handoff to Chat:** If the developer still wants AI help refactoring, they can click **"Send this exact list to Chat"** so the LLM skips searching and only spends tokens on actual advice.
+4. **User Workflow:**
+   - *Trigger:* A developer right-clicks `Config` in `gpt_researcher/config/config.py` → clicks **CodeZero: Check Blast Radius** (or types an impact question in Chat and clicks the free-mode button on the warning).
+   - *CodeZero Processing:* CodeZero queries its local Tree-sitter/AST index plus a fast symbol-name scan for test monkeypatches (`tests/`, `evals/`, `multi_agents/`, `backend/`), using **0 LLM tokens**.
+   - *Output in VS Code:* A clean sidebar panel opens in **under 2 seconds** showing all **36 affected files** grouped by folder (`Core`, `Backend`, `Multi-Agent`, `Tests`, `Evals`) with a green **`0 tokens used`** badge.
+   - *Developer Action:* The developer clicks any file to jump straight to that line, checks off `/tests` and `/evals` safely, or sends the compact file list to Chat if they want refactoring suggestions.
+5. **Expected Benefits:**
+   - **Massive token & quota savings:** Cuts routine blast-radius checks from **~66k tokens / ~10 requests** down to **0 tokens / 0 requests** (protecting free-tier users from hitting the 50/day cap).
+   - **30x faster:** Drops wait time from **~66 seconds** to **under 2 seconds**.
+   - **No hallucinated counts:** Fixes false claims like `"evals/ — no direct calls"` or overcounting `/tests` (`12` vs `6`), giving developers real confidence before editing shared modules.
+6. **Technical Considerations & Dependencies:**
+   - **Static AST vs. test monkeypatches:** Tree-sitter / Python `ast` catches direct imports and calls very fast, but test files often patch functions by string name (like `monkeypatch.setattr(agent_module, "get_retrievers", ...)` in `tests/test_agent_empty_vector_store.py`). Pairing AST with a fast ripgrep/regex symbol pass catches those too, and tagging string matches as `inferred` keeps accuracy honest.
+   - **VS Code UI & memory footprint:** Rendering results in a standard VS Code `TreeView` using the local index CodeZero already builds at startup keeps memory low and avoids opening heavy Webviews.
+   - **Zero-API reliability:** Because the scan runs 100% locally, it works offline and never fails when OpenRouter is throttled or out of daily requests.
 
 
 
@@ -137,3 +164,60 @@ All 10 opportunities below come directly from the 24 real friction points logged
 
 
 
+
+
+
+---
+
+### Proposal #2: Auto-Fit Graph + Frontend-Backend Links & Summary *(Inspired by Graphify)*
+1. **Problem Statement:** When I opened `gpt-researcher` in CodeZero for the first time (**Task 1**, `01_code_graph_overview.png`), the Code Graph looked like it was missing `/frontend` completely. Only after I manually dragged the canvas down (`01b_code_graph_frontend_island.png`) did I realize the pink `/frontend` cluster was actually there—just pushed off-screen below the starting view. Even worse, `/frontend` sat as a completely separate island with **zero lines** connecting it to `/backend` (the bottom bar literally said `"no service-to-service edges found"`). Because the Next.js frontend talks to the FastAPI backend over HTTP (`/report/`) and WebSockets (`/ws`) instead of Python `import` statements, CodeZero couldn't connect them. On top of that, out of 94 circles on the screen, ~82 had no labels, the center labels (`gpt_researcher/utils`, `skills`, `context`) overlapped each other, `/tests` and `/mcp-server` were missing from the folder legend, and a `Search commit messages...` bar was sitting right above the Code Graph. When I compared this to **Graphify** (`github.com/Graphify-Labs/graphify`), Graphify stood out because it reads docs and configs alongside code and outputs a plain `GRAPH_REPORT` summary—whereas CodeZero left me staring at unlabeled dots and forced me to spend **56 seconds and 43k tokens** in Chat (**Task 3**, `03_cross_layer_websocket.png`) just to figure out how `/frontend` and `/backend` talk to each other.
+2. **Target Users:**
+   - **New developers & interns joining a full-stack repo:** People opening an unfamiliar codebase on Day 1 who need to see how the UI, API server, and core logic fit together without opening 20 files.
+   - **Full-stack contributors:** Developers working on `/frontend` (TypeScript/Next.js) or `/backend` (Python/FastAPI) who want to see which API routes or WebSocket events connect the two sides before making a change.
+   - **AI coding agents:** Agents like CodeZero Chat or Copilot that need a clean map of cross-service boundaries so they don't burn tokens guessing where an endpoint lives.
+3. **Proposed Solution:** Upgrade CodeZero's **Graph** tab with three practical fixes that turn it from a static Python import map into an actual onboarding view:
+   - **Auto-Fit Viewport & Clean Labels:** When the Graph opens (or when **Reset view** is clicked), automatically zoom out just enough so *every* cluster—including `/frontend`—fits inside the screen. Show labels only on major hubs at zoom-out and reveal smaller node names as you zoom in or hover, so labels don't pile up in the middle. Also fix the folder legend to include `/tests` and `/mcp-server`, and swap the misplaced `Search commit messages...` bar for a real **"Search files or modules..."** bar.
+   - **Frontend-to-Backend Route & WebSocket Links:** Scan for FastAPI/REST/WebSocket route strings (like `@app.websocket("/ws")` and `@app.post("/report/")` in `backend/server/app.py`) and match them against frontend network calls (like `useWebSocket.ts` in `frontend/nextjs/hooks/`). Draw dashed **"HTTP / WS"** arrows between `/frontend` and `/backend` so full-stack repos don't look broken into disconnected islands.
+   - **Auto Folder Summary Card (`GRAPH_REPORT`-style):** Borrowing Graphify's best idea, clicking any folder or cluster opens a small side card with a 2–3 sentence plain-English summary of what that folder does, its main entry files, and what other folders depend on it—cached locally so it doesn't re-burn tokens every time.
+4. **User Workflow:**
+   - *Trigger:* A developer opens a repo like `gpt-researcher` and clicks the **Graph** tab in CodeZero.
+   - *CodeZero Processing:* Alongside normal Python/JS import scanning, CodeZero runs a quick local pass for HTTP/WebSocket route patterns (`@app.get`, `@app.post`, `@app.websocket`, `fetch(`, `new WebSocket(`), computes a bounding box that fits all clusters, and loads cached folder summaries.
+   - *Output in VS Code:* The entire repo appears inside the screen at once—teal `/gpt_researcher` at the bottom/center, purple `/multi_agents` and green `/backend` above, and pink `/frontend` connected to `/backend` by clear dashed `/ws` and `/report/` arrows.
+   - *Developer Action:* Instead of opening Chat and burning 43k tokens, the developer clicks `/backend` to read its 2-line role card, clicks the dashed `/ws` arrow to jump straight to `app.py` (line 416) and `useWebSocket.ts`, and immediately knows where to start coding.
+5. **Expected Benefits:**
+   - Cuts the time to understand how a multi-folder full-stack repo connects from ~15–20 minutes of manual digging (plus a 56s / 43k-token Chat query) down to under **1 minute** visually.
+   - Eliminates the confusion where `/frontend` hides below the fold or looks completely unrelated to `/backend`.
+   - Turns *"how does frontend talk to backend?"* into a visual click instead of a multi-tool LLM search.
+6. **Technical Considerations & Dependencies:**
+   - **Cross-language parsing limits:** Tree-sitter can parse Python and TypeScript ASTs locally, but dynamic URLs (like `ws://${host}/ws` built from env vars) won't match a plain string check 100% of the time. CodeZero should use pattern matching on route suffixes (`/ws`, `/report/`) and label those links as **`INFERRED`** (matching CodeZero's existing `Verify inferred edges` button and Graphify's `EXTRACTED` vs. `INFERRED` approach).
+   - **VS Code Webview performance:** Drawing 90+ nodes and labels smoothly in a VS Code Webview requires level-of-detail rendering (hiding minor node text when zoomed out) so zooming doesn't lag on larger repos.
+   - **Summary caching:** Folder summary cards should be generated once per commit hash and cached locally so CodeZero doesn't hit OpenRouter every time the user switches tabs.
+
+---
+
+### Proposal #3: Show Actual Functions & Async Order (Not Just Filenames)
+1. **Problem Statement:** When I opened CodeZero's **Functions** tab to trace how `gpt-researcher` runs a research task (**Task 2**, `02_feature_mapping_research.png`) and how the backend handles WebSockets (**Task 3**, `03b_functions_backend_bug.png`), I hit four frustrating issues:
+   - First, even though the tab is literally called **Functions**, clicking `Research agent core` only drew boxes with **file names** (`agent.py`, `research.py`, `report_generation.py`)—not the actual methods inside them. When I opened `gpt_researcher/agent.py` manually, the real sequence was `GPTResearcher.__init__()` → `async conduct_research()` → `async write_report()`, plus dynamic retriever loading via `get_retrievers()`. Static file boxes couldn't show any of that order or async flow.
+   - Second, multiple boxes showed identical names like `__init__.py` (3 times!) and `retriever.py` (3 times!) with **no folder path**, so I couldn't tell which module was which.
+   - Third, on `/backend`, the top of the **Functions** sidebar wrongly labeled this Python **FastAPI** repo as **`50 FEATURES · EXPRESS/FASTIFY`** (Node.js frameworks), and listed `README.md` and `logging_config.py` as `ENTRY` points while listing `main.py` twice.
+   - Fourth, several groups failed to get a name and showed **`Could not name this — OpenRouter`** because CodeZero relies on live OpenRouter LLM calls just to label feature groups.
+2. **Target Users:**
+   - **Backend & AI engineers:** Developers debugging `async` pipelines, WebSocket handlers, or multi-step agent loops who need to see *which function calls which* and in what order.
+   - **New contributors & interns:** People trying to trace a single feature (like *"what happens when a user clicks Research?"*) without getting lost in duplicate `__init__.py` boxes or mislabeled frameworks.
+3. **Proposed Solution:** Upgrade the **Functions** tab from a file-import viewer into a true method-level, framework-aware flow view:
+   - **Click-to-Expand Method & Async Chains:** Clicking a file box (like `agent.py`) expands its key methods (`__init__()` → `conduct_research()` → `write_report()`) with numbered step badges (`1 → 2 → 3`) and an **`async` / `await`** badge on asynchronous hops—plus a small **`dynamic`** tag where `Config` or `get_retrievers()` loads providers at runtime.
+   - **Disambiguated Paths & Real Entry Filtering:** Always show short parent paths on repeated filenames (`actions/retriever.py` vs. `retrievers/mcp/retriever.py`), and filter out non-code files like `README.md` or `logging_config.py` from `ENTRY` nodes.
+   - **Deterministic Framework Detection & Offline Naming Fallback:** Read `pyproject.toml`, `requirements.txt`, `package.json`, and decorators (`@app.websocket`, `@app.post`) locally so Python FastAPI is labeled **`FASTAPI`** (never `EXPRESS/FASTIFY`). If OpenRouter fails or throttles, fall back to clean folder/class names (`backend/server` or `ResearchAgentCore`) instead of showing `Could not name this — OpenRouter`.
+4. **User Workflow:**
+   - *Trigger:* A developer opens the **Functions** tab and clicks **Research agent core** (or **Research REST/WS routes**).
+   - *CodeZero Processing:* Local AST parsing detects FastAPI/Python from `pyproject.toml` and `@app` decorators, maps intra-file and cross-file function calls (marking `async def` and `await` edges), and falls back to local folder/docstring names if OpenRouter is offline.
+   - *Output in VS Code:* The diagram shows unambiguous paths (`gpt_researcher/agent.py`, `actions/retriever.py`), clean `ENTRY` points (`app.py`, `cli.py`), and numbered method steps (`1. __init__` → `2. async conduct_research` → `3. async write_report`).
+   - *Developer Action:* Developer clicks `async conduct_research` to jump straight to line 373 of `agent.py` (or sees the `running_task` lock in `server_utils.py`) without spending 56 seconds and 43k Chat tokens.
+5. **Expected Benefits:**
+   - Makes the **Functions** tab live up to its name—turning it from a confusing file-box diagram into an accurate call-flow tool.
+   - Eliminates broken `"Could not name this — OpenRouter"` states and embarrassing framework mislabels (`EXPRESS/FASTIFY` on Python repos).
+   - Reduces reliance on expensive Chat traces (`56s / 43k tokens`) for basic "how does this feature flow?" questions.
+6. **Technical Considerations & Dependencies:**
+   - **AST Depth vs. Clutter:** Showing every single helper function in a 1,000-file repo would flood the screen, so CodeZero should default to **file-level view** and expand **method-level steps** only for the selected feature or clicked file.
+   - **Async & Dynamic Limits:** Static Python AST can reliably detect `async def` and `await self.foo()` calls, while callbacks (`on_progress`) or dynamic `getattr`/plugin imports should be marked as **`dynamic / inferred`** so developers know to double-check runtime behavior.
+   - **Zero-API Framework Detection:** Checking `pyproject.toml` / `package.json` + top-level decorators takes `< 50ms` locally and removes unnecessary OpenRouter calls during startup.

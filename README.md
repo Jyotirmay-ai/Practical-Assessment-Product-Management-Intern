@@ -128,4 +128,22 @@ All 10 ideas below come directly from the 24 real issues logged in [friction_log
 ---
 
 ## Phase 3: Three Feature Proposals
-- _Next up — see `CodeZero_Points/CodeZero_Notes.md`._
+
+### Proposal #1: One-Click Local Blast Radius + Request Warning *(Selected for #1 PRD)*
+- **Problem:** Checking what breaks for `get_retrievers()` or `Config` in Chat took **1m 6s / 66k tokens / 13 tools**, pushed OpenRouter free tier to **40/50**, overcounted tests (`12` vs `9` `.py` files total), and missed **3 `/evals` files**, `main.py`, and 4 internal callers out of **36** `Config` files.
+- **Solution:** A local, 0-token **Check Blast Radius** button (AST + monkeypatch symbol scan) returning exact grouped callers in `< 2s`, paired with a **Pre-Run Request Warning** in Chat and a 1-click **"Send list to Chat"** handoff.
+
+### Proposal #2: Auto-Fit Graph + Frontend-Backend Links & Summary *(Inspired by Graphify)*
+- **Problem:** `/frontend` loaded off-screen as an isolated island with `0` edges to `/backend` (`no service-to-service edges found`), ~82/94 nodes lacked labels, `/tests` & `/mcp-server` were missing from the legend, and there was no plain-English folder summary.
+- **Solution:** Auto-fit viewport on open, detect HTTP/WebSocket route bridges (`app.py` ↔ `useWebSocket.ts`) tagged as `INFERRED`, declutter labels by zoom level, and add cached `GRAPH_REPORT`-style folder summary cards.
+
+### Proposal #3: Show Actual Functions & Async Order (Not Just Filenames)
+- **Problem:** `Functions` tab only showed filenames (with `__init__.py` ×3 and `retriever.py` ×3 lacking paths), missed `async` execution order (`conduct_research` → `write_report`) and `server_utils.py` locks, mislabeled Python FastAPI as `EXPRESS/FASTIFY`, and showed `Could not name this — OpenRouter`.
+- **Solution:** Click-to-expand method chains with `1→2→3` and `async`/`dynamic` badges, short parent paths on duplicate filenames, deterministic framework detection from `pyproject.toml`/decorators, and offline naming fallbacks.
+
+*(Full 6-section proposals are in [CodeZero_Notes.md](CodeZero_Points/CodeZero_Notes.md).)*
+
+---
+
+## Phase 4: Complete PRD for #1 Strongest Feature
+- _Next up — Proposal #1 (One-Click Local Blast Radius + Request Warning)._
