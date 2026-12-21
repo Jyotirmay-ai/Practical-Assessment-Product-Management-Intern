@@ -39,6 +39,7 @@ Product Exploration & Execution workspace for evaluating **Code0 (`frigga.code0`
 | Understand repo structure (`/gpt_researcher`, `/backend`, `/multi_agents`, `/frontend`) | Visualized Python import dependencies across `gpt_researcher`, `multi_agents`, `backend`, `evals`, and `deep_agents`, plus `/frontend` UI clusters (`ResearchBlocks`, `components`). | Checked Explorer folder tree and `README.md`: repo also includes `/mcp-server` and `/tests`, and `/frontend` (Next.js) communicates with `/backend` (FastAPI) over HTTP/WebSockets. | `/frontend` loaded off-screen below the initial viewport and appeared as a disconnected island with 0 edges to `/backend` (`no service-to-service edges found`); `/tests` & `/mcp-server` are missing from the legend; most of the 94 nodes lack labels and center labels overlap. |
 
 ![Task 1 Code Graph Overview](Code0_Screenshots/01_code_graph_overview.png)
+![Task 1 Code Graph Frontend Island](Code0_Screenshots/01b_code_graph_frontend_island.png)
 
 #### Competitive Benchmark: CodeZero Graph vs. Graphify (`github.com/Graphify-Labs/graphify`)
 - **Why compare:** Both tools build codebase knowledge graphs to help developers and AI coding agents navigate large repositories without hitting context/token limits.

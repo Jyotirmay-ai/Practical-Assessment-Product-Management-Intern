@@ -21,7 +21,7 @@
 ## Phase 1: Guided Exploration & 5 Usage Reflections
 
 ### Task 1: Cold-Start Architecture Onboarding
-- **Screenshot:** `Code0_Screenshots/01_code_graph_overview.png`
+- **Screenshots:** `Code0_Screenshots/01_code_graph_overview.png` & `Code0_Screenshots/01b_code_graph_frontend_island.png`
 - **(a) What Code0 got right:**
   - Color-coded top-level modules (`gpt_researcher` in teal, `multi_agents` in purple, `backend` in green, `frontend` in pink, `evals` in yellow, `deep_agents` in orange) and accurately showed Python dependency direction (`multi_agents` and `backend` pointing into `gpt_researcher`).
   - Clearly surfaced core engine hubs by connection size (`retrievers` fanning out to 20+ integrations, `actions`, `scraper`, `gpt_researcher/config`, `gpt_researcher/utils`) and frontend clusters (`ResearchBlocks`, `components`, `(gr)/_components`).
