@@ -13,7 +13,7 @@
 - **Agent / Provider Setup:** Used standalone **Code-Zero** agent connected to **OpenRouter** (`NVIDIA: Nemotron 3.5 Lightning`).
 - **Onboarding Friction / Notes:**
   - OAuth login worked without manually copy-pasting an API key, **but** required leaving VS Code to go to an external website (OpenRouter) to log in.
-  - Confusing quota/tier message by OpenRouter: OpenRouter dashboard showed `unlimited` / `BYOK` on the OAuth key, while VS Code showed a toast saying `OpenRouter connected. Free tier. 11 of 50 free-model requests used...` which makes it unclear how many tokens we actually have left.
+  - Confusing quota/tier message by OpenRouter: OpenRouter dashboard showed `unlimited` / `BYOK` on the OAuth key, while VS Code showed a toast saying `OpenRouter connected. Free tier. 11 of 50 free-model requests used...` which makes it unclear how many requests/tokens we actually have left.
 
 ---
 
@@ -83,12 +83,12 @@
   - CodeZero doesn't have a dedicated one-click **Impact Analysis** button in the UI, so I had to ask **CodeZero Chat** to check what breaks if `get_retrievers()` or `Config` changes.
   - **Big cost & quota issue:** That single question took **1m 6s, 66k tokens, and 13 tool calls**, which burned multiple OpenRouter requests at once and pushed my free account to **`40 of 50 free-model requests used today`**. On a free OpenRouter tier (50 requests/day), doing deep repo checks through Chat eats up your daily limit really fast.
   - Chat gave a very clean-looking table and even suggested safe ways to edit the code, **but** when we checked the actual repo with a manual search, some counts and claims were off:
-    - For `get_retrievers()`, CodeZero said **12 test files**, while manual search found **9 `.py` files total** (6 test files + 3 core files).
-    - For `Config`, manual search found **36 `.py` files**. CodeZero caught `agent.py`, `multi_agents`, `backend/chat/chat.py`, and ~20+ test files, **but** it wrote `"evals/ — no direct calls"` when **3 files in `/evals`** actually use `Config`, and it also missed `main.py` and 4 internal files (`image_generator.py`, `modelslab_image_generator.py`, `retrievers/mcp/retriever.py`, `nodriver_scraper.py`).
+    - For `get_retrievers()`, CodeZero claimed **12 test files**, while manual search found **6 test files (9 `.py` files total)** (6 tests + 3 core files).
+    - For `Config`, manual search found **36 `.py` files** (**8** Core App: 7 in `gpt_researcher` + `main.py`, **1** Backend, **3** Multi-Agents, **21** Tests, **3** Evals). CodeZero caught `agent.py`, `multi_agents`, `backend/chat/chat.py`, and ~20+ test files, **but** it wrote `"evals/ — no direct calls"` when **3 files in `/evals`** actually use `Config`, and it also missed `main.py` and 4 internal files (`image_generator.py`, `modelslab_image_generator.py`, `retrievers/mcp/retriever.py`, `nodriver_scraper.py`).
 
 | Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
 | :--- | :--- | :--- | :--- |
-| Check downstream impact of changing `get_retrievers()` or `Config` | **Chat** listed affected files across `agent.py`, `multi_agents`, `backend/chat/chat.py`, and `/tests`, and suggested safe change strategies. | Ran a repo-wide search: `get_retrievers` is in **9 `.py` files** (6 tests + 3 core); `Config` is in **36 `.py` files**, including **3 files in `/evals`**, `main.py`, and 4 internal `gpt_researcher` files. | No built-in local Impact Analysis button—running it in Chat took **1m 6s / 66k tokens / 13 tools** and pushed me to **40/50** daily free requests; Chat also overcounted `get_retrievers` tests (12 vs. 6) and wrongly said `/evals` had no direct `Config` calls.
+| Check downstream impact of changing `get_retrievers()` or `Config` | **Chat** listed affected files across `agent.py`, `multi_agents`, `backend/chat/chat.py`, and `/tests`, and suggested safe change strategies. | Ran a repo-wide search: `get_retrievers` is in **9 `.py` files** (6 tests + 3 core); `Config` is in **36 `.py` files** (8 Core App, 1 Backend, 3 Multi-Agents, 21 Tests, 3 Evals), including `main.py` and 4 internal `gpt_researcher` files. | No built-in local Impact Check button—running it in Chat took **1m 6s / 66k tokens / 13 tools** and pushed me to **40/50** daily free requests; Chat also overcounted `get_retrievers` tests (12 claimed vs. 6 actual / 9 `.py` files total) and wrongly said `/evals` had no direct `Config` calls. |
 
 ---
 
@@ -113,7 +113,7 @@ All 10 opportunities below come directly from the 24 real friction points logged
 
 | # | Opportunity / Feature Idea | Actual Problem It Solves | Impact (1–5) | Feasibility (1–5) | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | **One-Click Local Blast Radius + Request Warning** | In Task 4, CodeZero had no local impact button, so Chat took `1m 6s`, `66k` tokens, and `13` tools—jumping me to `40/50` free requests, overcounting tests (`12` vs `6`), and missing 3 `/evals` files. | 5 | 4 | **P0** |
+| 1 | **Free Local Impact Check + Chat Warning** | In Task 4, CodeZero had no local impact button, so Chat took `1m 6s`, `66k` tokens, and `13` tools—jumping me to `40/50` free requests, overcounting tests (`12` claimed vs. `6` actual / `9` `.py` files total), and missing 3 `/evals` files. | 5 | 4 | **P0** |
 | 2 | **Auto-Fit Graph + Frontend-Backend Links & Summary** | In Task 1 & 3 (and comparing with Graphify), `/frontend` loaded off-screen as an isolated island with `0` edges to `/backend`, ~82/94 nodes had no labels, and there was no simple folder summary. | 5 | 3 | **P0** |
 | 3 | **Show Actual Functions & Async Order (Not Just Filenames)** | In Task 2 & 3, the `Functions` tab only showed filenames (`__init__.py` ×3, `retriever.py` ×3 with no folder paths), missed `async` order (`conduct_research` → `write_report`), and missed the `running_task` lock in `server_utils.py`. | 4 | 3 | **P0** |
 | 4 | **Let AI Agents Query the Graph Directly (Save Tokens)** | In Task 3 & 4 (inspired by Graphify), Chat burned `43k–66k` tokens reading raw files instead of asking the graph for exact paths and dependencies. | 5 | 3 | **P1** |
@@ -125,7 +125,7 @@ All 10 opportunities below come directly from the 24 real friction points logged
 | 10 | **Publish CodeZero to Open VSX (for VS Code Forks)** | In Phase 0, Antigravity IDE couldn't find `frigga.code0` in its extension store (`Extension 'frigga.code0' not found`), forcing a manual `.vsix` install. | 3 | 5 | **P2** |
 
 ### My Top 3 Picks for Phase 3
-1. **#1 — One-Click Local Blast Radius + Request Warning** *(Strongest pick for my #1 PRD)*
+1. **#1 — Free Local Impact Check + Chat Warning** *(Strongest pick for my #1 PRD)*
 2. **#2 — Auto-Fit Graph + Frontend-Backend Links & Summary** *(Inspired by Graphify)*
 3. **#3 — Show Actual Functions & Async Order (Not Just Filenames)**
 
@@ -133,23 +133,23 @@ All 10 opportunities below come directly from the 24 real friction points logged
 
 ## Phase 3: Three Feature Proposals
 
-### Proposal #1: One-Click Local Blast Radius + Request Warning
-1. **Problem Statement:** In **Task 4** (`04_impact_analysis.png`, `04b_impact_analysis_details.png`), I wanted to check a very normal developer question before editing shared code: *"What breaks in `gpt-researcher` if I change `get_retrievers()` or `Config`?"* Because CodeZero doesn't have a built-in Impact Analysis button anywhere in the sidebar or right-click menu, I had to ask CodeZero Chat. That single question took **1 minute 6 seconds**, burned **66k tokens** across **13 tool calls**, and jumped my free OpenRouter account straight to **`40 of 50 free-model requests used today`** (because multi-tool turns count as several requests at once). Even worse, after spending all that time and quota, Chat still got key facts wrong: it claimed **12 test files** would break for `get_retrievers()` when my manual repo search found **9 `.py` files total** (6 tests + 3 core files), and it wrote `"evals/ — no direct calls"` for `Config` when **3 files in `/evals`** (`evaluate.py`, `run_eval.py`, `benchmark.py`), `main.py`, and 4 internal `gpt_researcher` files actually use `Config` (out of **36 `.py` files** total).
+### Proposal #1: Free Local Impact Check + Chat Warning
+1. **Problem Statement:** In **Task 4** (`04_impact_analysis.png`, `04b_impact_analysis_details.png`), I wanted to check a very normal developer question before editing shared code: *"What breaks in `gpt-researcher` if I change `get_retrievers()` or `Config`?"* Because CodeZero doesn't have a built-in Impact Check button anywhere in the sidebar or right-click menu, I had to ask CodeZero Chat. That single question took **1 minute 6 seconds**, burned **66k tokens** across **13 tool calls**, and jumped my free OpenRouter account straight to **`40 of 50 free-model requests used today`** (because multi-tool turns count as several requests at once). Even worse, after spending all that time and quota, Chat still got key facts wrong: it claimed **12 test files** would break for `get_retrievers()` when my manual repo search found **6 test files (9 `.py` files total)** (6 tests + 3 core files), and it wrote `"evals/ — no direct calls"` for `Config` when **3 files in `/evals`** (`evaluate.py`, `run_eval.py`, `benchmark.py`), `main.py`, and 4 internal `gpt_researcher` files actually use `Config` (out of **36 `.py` files** total: 8 Core App, 1 Backend, 3 Multi-Agents, 21 Tests, 3 Evals).
 2. **Target Users:**
    - **Developers on free or BYOK tiers (like OpenRouter free tier):** People who have a strict daily request/token budget and can't afford to burn 10+ requests on routine dependency checks.
    - **Backend & AI engineers / interns:** Anyone about to rename a function, change a config key, or refactor a shared class who needs an *exact* list of callers, tests, and evals before making edits.
    - **AI coding agents (Code-Zero, Copilot, Claude Code):** Agents that currently waste tens of thousands of tokens grepping the whole repo just to figure out what's connected.
-3. **Proposed Solution:** Add a **local, zero-token "Check Blast Radius" button** inside CodeZero paired with a **Pre-Run Request Warning** in Chat:
-   - **Local Blast Radius Panel:** Uses CodeZero's local AST/import index—not an LLM—to find every file, test (`/tests`), and eval (`/evals`) that imports, calls, or monkeypatches the selected symbol, grouped cleanly by folder with exact line numbers.
-   - **Pre-Run Request Warning:** Whenever a user types a repo-wide impact or search prompt in Chat, CodeZero checks before firing 10+ tools and shows a quick banner: *"This looks like a dependency check (~8–12 OpenRouter requests). Run free Local Blast Radius instead?"*
+3. **Proposed Solution:** Add a **local, zero-token "Check Impact" button** inside CodeZero paired with a **Chat Warning**:
+   - **Free Local Impact Check Panel:** Uses CodeZero's local AST/import index—not an LLM—to find every file, test (`/tests`), and eval (`/evals`) that imports, calls, or monkeypatches the selected symbol, grouped cleanly by folder with exact line numbers.
+   - **Chat Warning (Before Scan):** Whenever a user types a repo-wide impact or search prompt in Chat, CodeZero checks before firing 10+ tools and shows a quick banner: *"This looks like a dependency check (~8–12 OpenRouter requests). Run Free Local Check instead?"*
    - **1-Click Handoff to Chat:** If the developer still wants AI help refactoring, they can click **"Send this exact list to Chat"** so the LLM skips searching and only spends tokens on actual advice.
 4. **User Workflow:**
-   - *Trigger:* A developer right-clicks `Config` in `gpt_researcher/config/config.py` → clicks **CodeZero: Check Blast Radius** (or types an impact question in Chat and clicks the free-mode button on the warning).
+   - *Trigger:* A developer right-clicks `Config` in `gpt_researcher/config/config.py` → clicks **CodeZero: Check Impact** (or types an impact question in Chat and clicks the free-mode button on the warning).
    - *CodeZero Processing:* CodeZero queries its local Tree-sitter/AST index plus a fast symbol-name scan for test monkeypatches (`tests/`, `evals/`, `multi_agents/`, `backend/`), using **0 LLM tokens**.
-   - *Output in VS Code:* A clean sidebar panel opens in **under 2 seconds** showing all **36 affected files** grouped by folder (`Core`, `Backend`, `Multi-Agent`, `Tests`, `Evals`) with a green **`0 tokens used`** badge.
+   - *Output in VS Code:* A clean sidebar panel opens in **under 2 seconds** showing all **36 affected files** grouped by folder (`Core App`, `Backend`, `Multi-Agents`, `Tests`, `Evals`) with a green **`0 tokens used`** badge.
    - *Developer Action:* The developer clicks any file to jump straight to that line, checks off `/tests` and `/evals` safely, or sends the compact file list to Chat if they want refactoring suggestions.
 5. **Expected Benefits:**
-   - **Massive token & quota savings:** Cuts routine blast-radius checks from **~66k tokens / ~10 requests** down to **0 tokens / 0 requests** (protecting free-tier users from hitting the 50/day cap).
+   - **Massive token & quota savings:** Cuts routine impact checks from **~66k tokens / ~8–12 requests** down to **0 tokens / 0 requests** (protecting free-tier users from hitting the 50/day cap).
    - **30x faster:** Drops wait time from **~66 seconds** to **under 2 seconds**.
    - **No hallucinated counts:** Fixes false claims like `"evals/ — no direct calls"` or overcounting `/tests` (`12` vs `6`), giving developers real confidence before editing shared modules.
 6. **Technical Considerations & Dependencies:**
@@ -222,3 +222,10 @@ All 10 opportunities below come directly from the 24 real friction points logged
    - **AST Depth vs. Clutter:** Showing every single helper function in a 1,000-file repo would flood the screen, so CodeZero should default to **file-level view** and expand **method-level steps** only for the selected feature or clicked file.
    - **Async & Dynamic Limits:** Static Python AST can reliably detect `async def` and `await self.foo()` calls, while callbacks (`on_progress`) or dynamic `getattr`/plugin imports should be marked as **`dynamic / inferred`** so developers know to double-check runtime behavior.
    - **Zero-API Framework Detection:** Checking `pyproject.toml` / `package.json` + top-level decorators takes `< 50ms` locally and removes unnecessary OpenRouter calls during startup.
+
+
+---
+
+## Phase 4: Complete PRD — Free Local Impact Check + Chat Warning
+- **Full PRD:** [PRD_Local_Impact_Check.md](PRD_Local_Impact_Check.md)
+- **Visuals:** `../Code0_Screenshots/07_user_flow.png` & `../Code0_Screenshots/08_wireframe_ui.png`

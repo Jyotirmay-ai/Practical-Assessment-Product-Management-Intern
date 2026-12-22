@@ -44,9 +44,9 @@
 19. **No built-in local Impact Analysis button:** Checking what breaks if `get_retrievers()` or `Config` changes required running a heavy **Chat** prompt.
 20. **Rapid quota burn on free tier:** That single Chat turn took **1m 6s, 66k tokens, and 13 tool calls**, burning multiple OpenRouter requests at once and pushing the account to **`40 of 50 free-model requests used today`**.
 21. **Inaccurate file counts & missed callers:**
-    - Overcounted `get_retrievers()` tests (claimed **12 test files**; manual search found **9 `.py` files total**: 6 tests + 3 core).
+    - Overcounted `get_retrievers()` tests (claimed **12 test files**; manual search found **6 test files / 9 `.py` files total**: 6 tests + 3 core).
     - Falsely claimed `"evals/ — no direct calls"` for `Config`, when **3 files in `/evals`** (`evaluate.py`, `run_eval.py`, `benchmark.py`) import/use `Config`.
-    - Missed `main.py` and 4 internal `gpt_researcher` files (`image_generator.py`, `modelslab_image_generator.py`, `retrievers/mcp/retriever.py`, `nodriver_scraper.py`) out of **36 `.py` files** total.
+    - Missed `main.py` and 4 internal `gpt_researcher` files (`image_generator.py`, `modelslab_image_generator.py`, `retrievers/mcp/retriever.py`, `nodriver_scraper.py`) out of **36 `.py` files** total (**8** Core App: 7 in `gpt_researcher` + `main.py`, **1** Backend, **3** Multi-Agents, **21** Tests, **3** Evals).
 
 ---
 

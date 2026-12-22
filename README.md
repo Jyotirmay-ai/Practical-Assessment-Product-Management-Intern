@@ -79,11 +79,11 @@ Product Exploration & Execution workspace for evaluating **Code0 (`frigga.code0`
 
 ### Task 4: Impact Analysis / Blast Radius Check
 - CodeZero lacks a dedicated one-click **Impact Analysis** button in the UI, so running the check in **Chat** took **1m 6s, 66k tokens, and 13 tool calls**—burning multiple OpenRouter requests at once and pushing the free account to **`40 of 50 free-model requests used today`**.
-- Manual repo-wide search found `get_retrievers` in **9 `.py` files** (6 tests + 3 core, vs. CodeZero's claim of 12 test files) and `Config` in **36 `.py` files** (including **3 files in `/evals`**, `main.py`, and 4 internal `gpt_researcher` files, whereas CodeZero claimed `"evals/ — no direct calls"`).
+- Manual repo-wide search found `get_retrievers` in **9 `.py` files** (**6** test files + **3** core, vs. CodeZero's claim of **12** test files) and `Config` in **36 `.py` files** (**8** Core App: 7 in `gpt_researcher` + `main.py`, **1** Backend, **3** Multi-Agents, **21** Tests, **3** Evals—including 3 `/evals` files where CodeZero claimed `"evals/ — no direct calls"`).
 
 | Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
 | :--- | :--- | :--- | :--- |
-| Check downstream impact of changing `get_retrievers()` or `Config` | **Chat** listed affected files across `agent.py`, `multi_agents`, `backend/chat/chat.py`, and `/tests`, and suggested safe change strategies. | Ran a repo-wide search: `get_retrievers` is in **9 `.py` files** (6 tests + 3 core); `Config` is in **36 `.py` files**, including **3 files in `/evals`**, `main.py`, and 4 internal `gpt_researcher` files. | No built-in local Impact Analysis button—running it in Chat took **1m 6s / 66k tokens / 13 tools** and pushed me to **40/50** daily free requests; Chat also overcounted `get_retrievers` tests (12 vs. 6) and wrongly said `/evals` had no direct `Config` calls. |
+| Check downstream impact of changing `get_retrievers()` or `Config` | **Chat** listed affected files across `agent.py`, `multi_agents`, `backend/chat/chat.py`, and `/tests`, and suggested safe change strategies. | Ran a repo-wide search: `get_retrievers` is in **9 `.py` files** (6 tests + 3 core); `Config` is in **36 `.py` files** (8 Core App, 1 Backend, 3 Multi-Agents, 21 Tests, 3 Evals), including `main.py` and 4 internal `gpt_researcher` files. | No built-in local Impact Check button—running it in Chat took **1m 6s / 66k tokens / 13 tools** and pushed me to **40/50** daily free requests; Chat also overcounted `get_retrievers` tests (12 claimed vs. 6 actual / 9 `.py` files total) and wrongly said `/evals` had no direct `Config` calls. |
 
 ![Task 4 Impact Analysis Summary](Code0_Screenshots/04_impact_analysis.png)
 ![Task 4 Impact Analysis Details](Code0_Screenshots/04b_impact_analysis_details.png)
@@ -108,7 +108,7 @@ All 10 ideas below come directly from the 24 real issues logged in [friction_log
 
 | # | Opportunity / Feature Idea | Actual Problem It Solves | Impact (1–5) | Feasibility (1–5) | Priority |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | **One-Click Local Blast Radius + Request Warning** | In Task 4, CodeZero had no local impact button, so Chat took `1m 6s`, `66k` tokens, and `13` tools—jumping me to `40/50` free requests, overcounting tests (`12` vs `6`), and missing 3 `/evals` files. | 5 | 4 | **P0** |
+| 1 | **Free Local Impact Check + Chat Warning** | In Task 4, CodeZero had no local impact button, so Chat took `1m 6s`, `66k` tokens, and `13` tools—jumping me to `40/50` free requests, overcounting tests (`12` claimed vs. `6` actual / `9` `.py` files total), and missing 3 `/evals` files. | 5 | 4 | **P0** |
 | 2 | **Auto-Fit Graph + Frontend-Backend Links & Summary** | In Task 1 & 3 (and comparing with Graphify), `/frontend` loaded off-screen as an isolated island with `0` edges to `/backend`, ~82/94 nodes had no labels, and there was no simple folder summary. | 5 | 3 | **P0** |
 | 3 | **Show Actual Functions & Async Order (Not Just Filenames)** | In Task 2 & 3, the `Functions` tab only showed filenames (`__init__.py` ×3, `retriever.py` ×3 with no folder paths), missed `async` order (`conduct_research` → `write_report`), and missed the `running_task` lock in `server_utils.py`. | 4 | 3 | **P0** |
 | 4 | **Let AI Agents Query the Graph Directly (Save Tokens)** | In Task 3 & 4 (inspired by Graphify), Chat burned `43k–66k` tokens reading raw files instead of asking the graph for exact paths and dependencies. | 5 | 3 | **P1** |
@@ -120,7 +120,7 @@ All 10 ideas below come directly from the 24 real issues logged in [friction_log
 | 10 | **Publish CodeZero to Open VSX (for VS Code Forks)** | In Phase 0, Antigravity IDE couldn't find `frigga.code0` in its extension store (`Extension 'frigga.code0' not found`), forcing a manual `.vsix` install. | 3 | 5 | **P2** |
 
 ### Selected Top 3 for Phase 3 Proposals
-1. **#1 — One-Click Local Blast Radius + Request Warning** *(Strongest pick for #1 PRD)*
+1. **#1 — Free Local Impact Check + Chat Warning** *(Strongest pick for #1 PRD; labelled "Local Blast Radius" in the earlier matrix sketch)*
 2. **#2 — Auto-Fit Graph + Frontend-Backend Links & Summary** *(Inspired by Graphify)*
 3. **#3 — Show Actual Functions & Async Order (Not Just Filenames)**
 
@@ -130,9 +130,9 @@ All 10 ideas below come directly from the 24 real issues logged in [friction_log
 
 ## Phase 3: Three Feature Proposals
 
-### Proposal #1: One-Click Local Blast Radius + Request Warning *(Selected for #1 PRD)*
-- **Problem:** Checking what breaks for `get_retrievers()` or `Config` in Chat took **1m 6s / 66k tokens / 13 tools**, pushed OpenRouter free tier to **40/50**, overcounted tests (`12` vs `9` `.py` files total), and missed **3 `/evals` files**, `main.py`, and 4 internal callers out of **36** `Config` files.
-- **Solution:** A local, 0-token **Check Blast Radius** button (AST + monkeypatch symbol scan) returning exact grouped callers in `< 2s`, paired with a **Pre-Run Request Warning** in Chat and a 1-click **"Send list to Chat"** handoff.
+### Proposal #1: Free Local Impact Check + Chat Warning *(Selected for #1 PRD)*
+- **Problem:** Checking what breaks for `get_retrievers()` or `Config` in Chat took **1m 6s / 66k tokens / 13 tools**, pushed OpenRouter free tier to **40/50**, overcounted tests (`12` claimed vs. `6` actual / `9` `.py` files total), and missed **3 `/evals` files**, `main.py`, and 4 internal callers out of **36** `Config` files (**8** Core App, **1** Backend, **3** Multi-Agents, **21** Tests, **3** Evals).
+- **Solution:** A local, 0-token **Check Impact** button (AST + quote-based test symbol scan) returning exact grouped callers in `< 2s`, paired with a **Chat Warning** (`~8–12 requests`) and a 1-click **"Send list to Chat"** handoff.
 
 ### Proposal #2: Auto-Fit Graph + Frontend-Backend Links & Summary *(Inspired by Graphify)*
 - **Problem:** `/frontend` loaded off-screen as an isolated island with `0` edges to `/backend` (`no service-to-service edges found`), ~82/94 nodes lacked labels, `/tests` & `/mcp-server` were missing from the legend, and there was no plain-English folder summary.
