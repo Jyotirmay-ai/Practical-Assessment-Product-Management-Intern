@@ -13,7 +13,7 @@
 - **Agent / Provider Setup:** Used standalone **Code-Zero** agent connected to **OpenRouter** (`NVIDIA: Nemotron 3.5 Lightning`).
 - **Onboarding Friction / Notes:**
   - OAuth login worked without manually copy-pasting an API key, **but** required leaving VS Code to go to an external website (OpenRouter) to log in.
-  - A Confusing quota/tier message by OpenRouter: OpenRouter dashboard showed `unlimited` / `BYOK` on the OAuth key, while VS Code showed a toast saying `OpenRouter connected. Free tier. 11 of 50 free-model requests used...` which makes it unclear how many tokens we actually have left.
+  - Confusing quota/tier message by OpenRouter: OpenRouter dashboard showed `unlimited` / `BYOK` on the OAuth key, while VS Code showed a toast saying `OpenRouter connected. Free tier. 11 of 50 free-model requests used...` which makes it unclear how many tokens we actually have left.
 
 ---
 
@@ -49,6 +49,7 @@
 
 ### Task 2: End-to-End Feature Mapping (Core Research Pipeline)
 - **Screenshot:** `Code0_Screenshots/02_feature_mapping_research.png`
+- **Scope note:** Tested CodeZero's **`Functions`** tab here (without spending Chat tokens) to evaluate the visual feature-mapping view directly.
 - **What I noticed (in plain words):**
   - When I opened the **Functions** tab and clicked **Research agent core**, it did a nice job showing which files connect to each other—from entry files like `cli.py` and `chat.py` all the way to `agent.py`, `research.py`, `report_generation.py`, and `context_manager.py`.
   - **What felt like an issue:** Even though the tab is called **Functions**, it only showed **file names**, not the actual functions inside `agent.py`. Also, names like `__init__.py` and `retriever.py` showed up 3 times each without folder paths, so I couldn't tell which one was which.
@@ -77,7 +78,7 @@
 ---
 
 ### Task 4: Impact Analysis / Blast Radius Check
-- **Screenshot:** `Code0_Screenshots/04_impact_analysis.png`
+- **Screenshots:** `Code0_Screenshots/04_impact_analysis.png` & `Code0_Screenshots/04b_impact_analysis_details.png`
 - **What I noticed (in plain words):**
   - CodeZero doesn't have a dedicated one-click **Impact Analysis** button in the UI, so I had to ask **CodeZero Chat** to check what breaks if `get_retrievers()` or `Config` changes.
   - **Big cost & quota issue:** That single question took **1m 6s, 66k tokens, and 13 tool calls**, which burned multiple OpenRouter requests at once and pushed my free account to **`40 of 50 free-model requests used today`**. On a free OpenRouter tier (50 requests/day), doing deep repo checks through Chat eats up your daily limit really fast.

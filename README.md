@@ -52,6 +52,7 @@ Product Exploration & Execution workspace for evaluating **Code0 (`frigga.code0`
 ---
 
 ### Task 2: End-to-End Feature Mapping (Core Research Pipeline)
+- **Scope note:** Tested CodeZero's **`Functions`** tab directly (without spending Chat tokens) to evaluate its visual feature-mapping view.
 - When opening the **Functions** tab and clicking **Research agent core**, CodeZero showed file-to-file connections from entry points (`cli.py`, `chat.py`) to `agent.py`, `research.py`, `report_generation.py`, and `context_manager.py`.
 - **Friction:** Even though the tab is called **Functions**, it only showed **file names**, not the actual methods (`__init__()` → `conduct_research()` → `write_report()`). Repeated filenames like `__init__.py` (×3) and `retriever.py` (×3) had no folder paths, and static imports missed `async` execution order and dynamic config loading (`get_retrievers()`).
 
@@ -145,5 +146,14 @@ All 10 ideas below come directly from the 24 real issues logged in [friction_log
 
 ---
 
-## Phase 4: Complete PRD for #1 Strongest Feature
-- _Next up — Proposal #1 (One-Click Local Blast Radius + Request Warning)._
+## Phase 4: Complete PRD — Free Local Impact Check + Chat Warning
+- **Full PRD:** [PRD_Local_Impact_Check.md](CodeZero_Points/PRD_Local_Impact_Check.md) *(covers Sections 4.1–4.7: problem & goals, 2 personas + 6 user stories, P0/P1 requirements, 6–8 week roadmap, North Star + safety metrics, and `Given / When / Then` acceptance criteria).*
+- **Key Impact:** Turns a **66s / 66k-token / 13-tool** Chat scan (that missed 3 `/evals` files) into an exact **< 2s / 0-token** local check across all **36** `Config` files (**8** Core App, **1** Backend, **3** Multi-Agents, **21** Tests, **3** Evals)—plus a Chat warning card and 1-click file-list handoff.
+
+![Phase 4 User Flow Diagram](Code0_Screenshots/07_user_flow.png)
+![Phase 4 Wireframe UI Mockups](Code0_Screenshots/08_wireframe_ui.png)
+
+---
+
+## Phase 5: Final Packaging, Rubric Audit & Submission
+- _Next up._
