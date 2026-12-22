@@ -3,7 +3,7 @@
 **Product:** CodeZero (`frigga.code0` VS Code Extension)  
 **Author:** Jyotirmay Biswas  
 **Target Repo Tested:** `github.com/assafelovic/gpt-researcher`  
-**Status:** Draft *(Phase 3 Proposal #1 — earlier called "Local Blast Radius + Request Warning")*
+**Status:** Final Draft (Proposal #1)
 
 ---
 
