@@ -53,7 +53,7 @@
 - **What I noticed (in plain words):**
   - When I opened the **Functions** tab and clicked **Research agent core**, it did a nice job showing which files connect to each other—from entry files like `cli.py` and `chat.py` all the way to `agent.py`, `research.py`, `report_generation.py`, and `context_manager.py`.
   - **What felt like an issue:** Even though the tab is called **Functions**, it only showed **file names**, not the actual functions inside `agent.py`. Also, names like `__init__.py` and `retriever.py` showed up 3 times each without folder paths, so I couldn't tell which one was which.
-  - When we checked `gpt_researcher/agent.py` manually, I saw that the real flow is `GPTResearcher.__init__()` (which loads `Config` and picks search engines dynamically via `get_retrievers()`) → `conduct_research()` (async) → `write_report()` (async). Static import lines in CodeZero can't really show that step-by-step order or what gets loaded dynamically from config.
+  - When I checked `gpt_researcher/agent.py` manually, I saw that the real flow is `GPTResearcher.__init__()` (which loads `Config` and picks search engines dynamically via `get_retrievers()`) → `conduct_research()` (async) → `write_report()` (async). Static import lines in CodeZero can't really show that step-by-step order or what gets loaded dynamically from config.
 
 | Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
 | :--- | :--- | :--- | :--- |
@@ -82,13 +82,13 @@
 - **What I noticed (in plain words):**
   - CodeZero doesn't have a dedicated one-click **Impact Analysis** button in the UI, so I had to ask **CodeZero Chat** to check what breaks if `get_retrievers()` or `Config` changes.
   - **Big cost & quota issue:** That single question took **1m 6s, 66k tokens, and 13 tool calls**, which burned multiple OpenRouter requests at once and pushed my free account to **`40 of 50 free-model requests used today`**. On a free OpenRouter tier (50 requests/day), doing deep repo checks through Chat eats up your daily limit really fast.
-  - Chat gave a very clean-looking table and even suggested safe ways to edit the code, **but** when we checked the actual repo with a manual search, some counts and claims were off:
+  - Chat gave a very clean-looking table and even suggested safe ways to edit the code, **but** when I checked the actual repo with a manual search, some counts and claims were off:
     - For `get_retrievers()`, CodeZero claimed **12 test files**, while manual search found **6 test files (9 `.py` files total)** (6 tests + 3 core files).
     - For `Config`, manual search found **36 `.py` files** (**8** Core App: 7 in `gpt_researcher` + `main.py`, **1** Backend, **3** Multi-Agents, **21** Tests, **3** Evals). CodeZero caught `agent.py`, `multi_agents`, `backend/chat/chat.py`, and ~20+ test files, **but** it wrote `"evals/ — no direct calls"` when **3 files in `/evals`** actually use `Config`, and it also missed `main.py` and 4 internal files (`image_generator.py`, `modelslab_image_generator.py`, `retrievers/mcp/retriever.py`, `nodriver_scraper.py`).
 
 | Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
 | :--- | :--- | :--- | :--- |
-| Check downstream impact of changing `get_retrievers()` or `Config` | **Chat** listed affected files across `agent.py`, `multi_agents`, `backend/chat/chat.py`, and `/tests`, and suggested safe change strategies. | Ran a repo-wide search: `get_retrievers` is in **9 `.py` files** (6 tests + 3 core); `Config` is in **36 `.py` files** (8 Core App, 1 Backend, 3 Multi-Agents, 21 Tests, 3 Evals), including `main.py` and 4 internal `gpt_researcher` files. | No built-in local Impact Check button—running it in Chat took **1m 6s / 66k tokens / 13 tools** and pushed me to **40/50** daily free requests; Chat also overcounted `get_retrievers` tests (12 claimed vs. 6 actual / 9 `.py` files total) and wrongly said `/evals` had no direct `Config` calls. |
+| Check what else gets affected by changing `get_retrievers()` or `Config` | **Chat** listed affected files across `agent.py`, `multi_agents`, `backend/chat/chat.py`, and `/tests`, and suggested safe change strategies. | Ran a repo-wide search: `get_retrievers` is in **9 `.py` files** (6 tests + 3 core); `Config` is in **36 `.py` files** (8 Core App, 1 Backend, 3 Multi-Agents, 21 Tests, 3 Evals), including `main.py` and 4 internal `gpt_researcher` files. | No built-in local Impact Check button—running it in Chat took **1m 6s / 66k tokens / 13 tools** and pushed me to **40/50** daily free requests; Chat also overcounted `get_retrievers` tests (12 claimed vs. 6 actual / 9 `.py` files total) and wrongly said `/evals` had no direct `Config` calls. |
 
 ---
 
@@ -103,11 +103,17 @@
 
 | Goal | What Code0 Helped With | What I Verified Manually | Friction / Gap Found |
 | :--- | :--- | :--- | :--- |
-| Inspect recent commits & module clusters vs. `git log -n 10 --stat` | Grouped 73 branches into folders (`feature`, `docs`, `fix`) and showed clean per-commit file diffs on click (`c938322e`, `a6a60ba3`). | Ran `git log -n 10 --stat` in `our test repo`: confirmed recent PR merges (`#2511`, `#2513`, `#2512`, `#2520`, `#2496`) and exact file stats (`report_generation.py`, `test_subtopic_custom_prompt.py`). | 25+ parallel branch lines overlapped with timestamps/authors/hashes; `COMMIT MESSAGE` column didn't display commit messages inline (had to click each commit individually); felt redundant compared to `git log -n 10 --stat` and VS Code's built-in Git view.
+| Inspect recent commits & module clusters vs. `git log -n 10 --stat` | Grouped 73 branches into folders (`feature`, `docs`, `fix`) and showed clean per-commit file diffs on click (`c938322e`, `a6a60ba3`). | Ran `git log -n 10 --stat` in `gpt-researcher`: confirmed recent PR merges (`#2511`, `#2513`, `#2512`, `#2520`, `#2496`) and exact file stats (`report_generation.py`, `test_subtopic_custom_prompt.py`). | 25+ parallel branch lines overlapped with timestamps/authors/hashes; `COMMIT MESSAGE` column didn't display commit messages inline (had to click each commit individually); felt redundant compared to `git log -n 10 --stat` and VS Code's built-in Git view.
 
 ---
 
 ## Phase 2: 10+ Improvement Opportunities & Prioritization
+
+### Common headaches in big or unfamiliar codebases
+- **Finding your way around on Day 1:** Figuring out how folders, main files, and frontend/backend actually connect without opening 20 files.
+- **Following what happens when code runs:** Import arrows miss `async` order, locks, and settings loaded at runtime.
+- **Fear of breaking something by mistake:** Editing a shared file without knowing which other files, tests, or evals depend on it.
+- **Slow tools & wasted AI limits:** Waiting over a minute—or burning daily free requests—just to answer basic navigation questions.
 
 All 10 opportunities below come directly from the 24 real friction points logged in `CodeZero_Points/friction_logs.md` (scored `1 = Low` to `5 = High`).
 
@@ -128,6 +134,8 @@ All 10 opportunities below come directly from the 24 real friction points logged
 1. **#1 — Free Local Impact Check + Chat Warning** *(Strongest pick for my #1 PRD)*
 2. **#2 — Auto-Fit Graph + Frontend-Backend Links & Summary** *(Inspired by Graphify)*
 3. **#3 — Show Actual Functions & Async Order (Not Just Filenames)**
+
+**Why I picked these 3 over #4 and #5:** Even though #4 (*Let AI Agents Query the Graph Directly*, 5/3) and #5 (*Fix Wrong Framework Labels*, 4/4) also scored well, **Proposal #1** already covers the main token-saving win from #4 through its 1-click Chat handoff, and **Proposal #3** bundles #5's framework-label and offline-naming fixes right into the `Functions` tab update so I'm not splitting up the same work.
 
 ---
 
@@ -182,7 +190,7 @@ All 10 opportunities below come directly from the 24 real friction points logged
    - **Auto Folder Summary Card (`GRAPH_REPORT`-style):** Borrowing Graphify's best idea, clicking any folder or cluster opens a small side card with a 2–3 sentence plain-English summary of what that folder does, its main entry files, and what other folders depend on it—cached locally so it doesn't re-burn tokens every time.
 4. **User Workflow:**
    - *Trigger:* A developer opens a repo like `gpt-researcher` and clicks the **Graph** tab in CodeZero.
-   - *CodeZero Processing:* Alongside normal Python/JS import scanning, CodeZero runs a quick local pass for HTTP/WebSocket route patterns (`@app.get`, `@app.post`, `@app.websocket`, `fetch(`, `new WebSocket(`), computes a bounding box that fits all clusters, and loads cached folder summaries.
+   - *CodeZero Processing:* Alongside normal Python/JS import scanning, CodeZero runs a quick local pass for HTTP/WebSocket route patterns (`@app.get`, `@app.post`, `@app.websocket`, `fetch()`, `new WebSocket()`), computes a bounding box that fits all clusters, and loads cached folder summaries.
    - *Output in VS Code:* The entire repo appears inside the screen at once—teal `/gpt_researcher` at the bottom/center, purple `/multi_agents` and green `/backend` above, and pink `/frontend` connected to `/backend` by clear dashed `/ws` and `/report/` arrows.
    - *Developer Action:* Instead of opening Chat and burning 43k tokens, the developer clicks `/backend` to read its 2-line role card, clicks the dashed `/ws` arrow to jump straight to `app.py` (line 416) and `useWebSocket.ts`, and immediately knows where to start coding.
 5. **Expected Benefits:**

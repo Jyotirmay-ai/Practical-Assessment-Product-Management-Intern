@@ -46,7 +46,7 @@
 | **FR-2** | **P0 (Must-Have)** | Scan code structure locally (plus a quick search for tests that mention the name in quotes) and group every affected file by folder (`Core App`, `Backend`, `Multi-Agents`, `Tests`, `Evals`). |
 | **FR-3** | **P0 (Must-Have)** | Mark exact imports clearly and tag indirect/quote-based matches as **`[Possible]`**. Clicking any file should open it right in VS Code. |
 | **FR-4** | **P0 (Must-Have)** | Show a clear **`0 tokens used`** badge and the total affected file count (e.g., `36 files affected`) at the top of the sidebar. |
-| **FR-5** | **P0 (Must-Have)** | In **CodeZero Chat**, notice when someone asks a repo-wide *"what breaks?"* question and show a warning card before running (`~8–12 requests — Run Free Local Check instead?`). |
+| **FR-5** | **P0 (Must-Have)** | In **CodeZero Chat**, spot repo-wide *"what breaks?"* questions using a simple local keyword/symbol check (0 tokens) before running tool loops, show a warning card (`~8–12 requests — Run Free Local Check instead?`), and include a **"Don't warn me again"** option for users on paid or unlimited plans. |
 | **FR-6** | **P1 (Should-Have)** | Add a **"Send Files to CodeZero Chat"** button at the bottom of the sidebar so Chat receives the exact verified file list without searching the repo again. |
 | **FR-7** | **P1 (Should-Have)** | Show a small warning banner if the user has unsaved files or unindexed folders, so they know results might be missing their latest edits. |
 
@@ -55,6 +55,11 @@
 - **Zero Tokens & Offline:** The local check must use **0 AI tokens**, make **0 network calls**, and work even when OpenRouter is throttled or offline.
 - **Privacy:** Source code stays on the user's laptop—nothing is sent out during a local impact check.
 - **Light on RAM:** Reuse the index CodeZero already builds at startup and show results in a simple built-in VS Code sidebar list so VS Code doesn't slow down (target: **under +50 MB extra RAM**).
+
+### Out of Scope (v1)
+- **No automatic code editing:** v1 only finds affected files and sends the list to Chat—it doesn't edit or refactor code on its own.
+- **One repo at a time:** Checking dependencies across multiple repos or workspaces is something I'd save for a later version.
+- **Python & JS/TS first:** Starting with the stack in `gpt-researcher` before adding other languages like Go, Java, or Rust.
 
 ---
 
